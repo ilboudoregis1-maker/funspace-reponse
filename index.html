@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="FUN-SPACE · Réponse anonyme">
+<meta property="og:description" content="Réponds-moi en secret 🤫">
+<title>FUN-SPACE · Réponse anonyme</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;
+ font-family:system-ui,sans-serif;color:#fff;background:linear-gradient(150deg,#6a2cff,#ff3d8b 60%,#ff9a3d)}
+main{width:100%;max-width:420px;text-align:center}
+.marque{font-weight:800;letter-spacing:3px;margin-bottom:18px;opacity:.9}
+.carte{background:#fff;color:#1b1430;border-radius:28px;overflow:hidden;box-shadow:0 24px 60px #0004}
+.tete{background:#1b1430;color:#fff;padding:14px;font-weight:700}
+#q{padding:28px 22px;font-size:1.35rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap}
+textarea{width:100%;margin-top:14px;border:0;border-radius:22px;padding:18px;font:inherit;font-size:1.05rem;
+ background:#ffffffee;color:#1b1430;resize:vertical;min-height:130px}
+button{width:100%;margin-top:14px;border:0;border-radius:40px;padding:17px;font:inherit;font-weight:800;font-size:1.05rem;
+ background:#1b1430;color:#fff;cursor:pointer}
+button:disabled{opacity:.45}
+.info{margin-top:12px;font-size:.9rem;min-height:1.3em}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+ <p class="marque">FUN-SPACE</p>
+ <div class="carte"><p class="tete" id="tete"></p><p id="q">…</p></div>
+ <form id="f" hidden>
+  <textarea id="r" maxlength="500" required></textarea>
+  <p class="info" id="n">0/500</p>
+  <button id="b" disabled></button>
+ </form>
+ <button id="encore" type="button" hidden></button>
+ <p class="info" id="msg" role="status"></p>
+</main>
+<script>
+const URL_SB="https://ryxgvllnstcgcmqtyjev.supabase.co", CLE="sb_publishable_c40YYKEoAdZY9njIWNbdOg_ON9qRkLr";
+const fr=!(navigator.language||"fr").startsWith("en");
+const T=fr?{tete:"Réponse anonyme 🤫",ph:"Écris ta réponse ou ton commentaire…",envoyer:"Envoyer anonymement",ok:"Envoyé ! Ton nom n'apparaît nulle part ✅",encore:"Envoyer une autre réponse",perdu:"Cette question n'existe plus.",limite:"Trop de réponses, réessaie dans une minute.",reseau:"Pas de connexion. Réessaie.",reessayer:"Réessayer"}
+:{tete:"Anonymous reply 🤫",ph:"Write your answer or comment…",envoyer:"Send anonymously",ok:"Sent! Your name appears nowhere ✅",encore:"Send another reply",perdu:"This question no longer exists.",limite:"Too many replies, try again in a minute.",reseau:"No connection. Try again.",reessayer:"Retry"};
+const $=id=>document.getElementById(id), code=new URLSearchParams(location.search).get("q")||"";
+$("tete").textContent=T.tete;$("r").placeholder=T.ph;$("b").textContent=T.envoyer;
+async function rpc(nom,corps){
+ const r=await fetch(URL_SB+"/rest/v1/rpc/"+nom,{method:"POST",headers:{apikey:CLE,"Content-Type":"application/json"},body:JSON.stringify(corps)});
+ const t=await r.text();
+ if(!r.ok) throw new Error(t);
+ return t?JSON.parse(t):null;
+}
+async function charger(){
+ $("encore").hidden=true;$("msg").textContent="";
+ try{
+  const q=code?await rpc("ano_voir",{p_code:code}):null;
+  $("q").textContent=q||T.perdu;$("f").hidden=!q;
+ }catch(e){$("q").textContent=T.reseau;$("encore").textContent=T.reessayer;$("encore").hidden=false;$("encore").onclick=charger;}
+}
+$("r").oninput=()=>{$("n").textContent=$("r").value.length+"/500";$("b").disabled=!$("r").value.trim();};
+$("f").onsubmit=async e=>{
+ e.preventDefault();$("b").disabled=true;$("msg").textContent="";
+ try{
+  await rpc("ano_repondre",{p_code:code,p_texte:$("r").value});
+  $("r").value="";$("n").textContent="0/500";$("f").hidden=true;$("msg").textContent=T.ok;
+  $("encore").textContent=T.encore;$("encore").hidden=false;
+  $("encore").onclick=()=>{$("f").hidden=false;$("encore").hidden=true;$("msg").textContent="";};
+ }catch(err){
+  const m=String(err.message);
+  $("msg").textContent=m.includes("limite")?T.limite:m.includes("introuvable")?T.perdu:T.reseau;
+  $("b").disabled=false;
+ }
+};
+charger();
+</script></body></html>
